@@ -11,6 +11,7 @@ const BOTAO_MS = 8000;         // sem achar o cartão por este tempo = mostra o 
 const VISTO_MS = 2000;         // aviso há menos que isto na tela não vale como "mandar assim mesmo" ao passar o próximo
 const ENVIO_MS = 15000;        // um envio sem resposta neste tempo é repetido
 const AVISA_SEM_CONEXAO_MS = 8000;
+const PRAZO_REPETIR_MS = 10000; // "Passar de novo" sem foto boa neste tempo = diz o motivo e pergunta
 const CORES = {vermelho: '#ff2d2d', amarelo: '#ffd000', verde: '#18e05a'};
 
 const q = new URLSearchParams(location.search);      // só para os testes; o que liga vem depois do "#"
@@ -26,6 +27,8 @@ let envios = 0, cartoes = [];       // o que o notebook diz de cada cartão rece
 const fotos = {};                   // miniatura de cada imagem recebida, pelo id dela
 const resolvidos = new Set();       // avisos já respondidos
 let repetidos = {};
+let prazoRepetir = 0, semFoto = '';                  // semFoto: o motivo mostrado quando o prazo acaba
+let vistoRepetindo = '', recusaRepetindo = '';
 let repetir = null, mostrado = null, mostradoEm = 0, notas = new Set(), achadoEm = performance.now();
 let guardado = null;                // último quadro inteiro com o cartão: {bmp, marcas}
 let desenho = null, desenhoEm = 0;  // último contorno recebido
@@ -134,7 +137,7 @@ function mostraAviso() {
   const a = $('aviso');
   const fila = cartoes.filter(c => c.perguntar && !resolvidos.has(c.id));
   const c = repetir ? null : fila[0];
-  const chave = repetir ? 'r' + repetir.num : c ? 'c' + c.id : '';
+  const chave = repetir ? 'r' + repetir.num + semFoto : c ? 'c' + c.id : '';
   const mais = fila.length > 1 ? ' (mais ' + (fila.length - 1) + ')' : '';
   if (a.dataset.chave === chave + mais) return;
   const novo = c && (!mostrado || mostrado.id !== c.id);
@@ -143,23 +146,61 @@ function mostraAviso() {
   mostrado = c || null;
   if (!chave) return;
   const alvo = repetir || c;
-  a.append(repetir ? 'Passe de novo o ' + alvo.num + 'º cartão' : alvo.num + 'º cartão: ' + alvo.falta + mais);
+  a.append(!repetir ? alvo.num + 'º cartão: ' + alvo.falta + mais :
+    semFoto ? alvo.num + 'º cartão: não saiu foto boa. Motivo: ' + semFoto : 'Mostre o ' + alvo.num + 'º cartão de novo');
   if (fotos[alvo.id]) { const i = document.createElement('img'); i.src = fotos[alvo.id]; a.append(i); }
-  if (repetir) a.append(botaoDe('Cancelar', () => {
-    const r = repetir;
-    repetir = null;
-    resultado(r.num + 'º cartão: ainda não deu para ler; ficou para a conferência', false);
-    mandaAssim(r, false);
-  }));
+  if (repetir && semFoto) a.append(botaoDe('Tentar de novo', () => {
+    passo(repetir.num + 'º cartão: tentar de novo');
+    rearma();
+    mostraAviso();
+  }), botaoDe('Mandar assim mesmo', desisteDeRepetir));
+  else if (repetir) a.append(botaoDe('Cancelar', desisteDeRepetir));
   else {
     a.append(botaoDe('Passar de novo', () => {
       repetir = c; resolvidos.add(c.id);
       passo(c.num + 'º cartão: passar de novo');
+      rearma();
       mostraAviso();
     }), botaoDe('Mandar assim mesmo', () => mandaAssim(c, false)));
     if (novo) { avisaConferir(); passo('AVISO na tela: ' + c.num + 'º cartão: ' + c.falta); }
   }
 }
+
+// tira o verde e fotografa de novo, mesmo que o cartão não tenha saído da frente
+function rearma() {
+  armado = true; seguidos = 0; semQR = 0; solta();
+  prazoRepetir = performance.now() + PRAZO_REPETIR_MS;
+  semFoto = ''; vistoRepetindo = ''; recusaRepetindo = '';
+  if (ocupado) return;
+  estado = 'procurando';
+  diz('Mostre o ' + repetir.num + 'º cartão de novo', '');
+  pinta();
+}
+
+function desisteDeRepetir() {
+  const r = repetir;
+  repetir = null; semFoto = '';
+  armado = false;                    // o cartão que ficou na frente não pode entrar como um cartão novo
+  if (!ocupado) {                    // com uma foto a caminho, o resultado sai quando ela for lida
+    resultado(r.num + 'º cartão: ainda não deu para ler; ficou para a conferência', false);
+    diz('Pode passar para o próximo', '');
+  }
+  mandaAssim(r, false);
+}
+
+// passou o prazo sem foto boa: para de disparar, diz o motivo e pergunta
+function confereRepeticao() {
+  if (!repetir || ocupado || semFoto || performance.now() < prazoRepetir) return;
+  semFoto = !Ligacao.ligado() ? 'sem ligação com o computador' :
+    recusaRepetindo || vistoRepetindo || 'a câmera não está respondendo';
+  armado = false; estado = 'falhou'; solta();
+  passo(repetir.num + 'º cartão: ' + PRAZO_REPETIR_MS / 1000 + ' s sem foto boa: ' + semFoto);
+  avisaConferir();
+  diz('Não saiu foto boa', semFoto);
+  mostraAviso();
+  pinta();
+}
+setInterval(confereRepeticao, 500);
 
 function resultado(texto, certo) {
   const caixaDoTexto = $('resultado'), linha = document.createElement('div');
@@ -383,6 +424,7 @@ async function dispara(disparo, quadro) {
   if (!repetir && mostrado && inicio - mostradoEm >= VISTO_MS) mandaAssim(mostrado, true);
   if (performance.now() - resultadoEm > 3000) $('resultado').textContent = '';
   const velho = repetir;
+  if (velho && semFoto) { semFoto = ''; mostraAviso(); }
   let aceito = null, motivo = '';
   for (let n = 1; n <= TENTATIVAS && !aceito; n++) {
     try {
@@ -428,11 +470,16 @@ async function dispara(disparo, quadro) {
     mostraAviso();
     diz('Recebido: ' + aceito.n + 'º', 'Pode passar para o próximo');
     avisa();
+  } else if (velho && repetir === velho) {          // repetindo: nada se perde; tenta até o prazo
+    recusaRepetindo = motivo;
+    armado = true; estado = 'procurando';
+    diz('Mostre o ' + velho.num + 'º cartão de novo', 'Não deu: ' + motivo);
   } else {
     diz('Não recebi, aproxime', 'Tire o cartão da imagem e passe de novo');
     alarme('recusa', 'O ' + (velho ? velho.num : proximo()) + 'º cartão NÃO foi recebido (' + motivo + '). Passe de novo.');
   }
   pinta();
+  confereRepeticao();
   if (pedido) { pedido = false; dispara('botao', null); }
 }
 
@@ -461,6 +508,8 @@ async function olhaQuadro() {
     if (v !== visto) { visto = v; passo('quadro ' + peq.width + 'x' + peq.height + ': ' + v + ' (' + d.ms + ' ms)'); }
 
     if (d.qr) semQR = 0; else if (!semQR) semQR = t;
+    if (repetir) vistoRepetindo = d.cartao ? 'o cartão não parou quieto: segure firme' :
+      d.qr ? 'falta um quadradinho preto: mostre os 4' : 'não achei o cartão na imagem';
     if (semQR && t - semQR >= SAIU_MS) {
       if (!armado) { armado = true; passo('cartão saiu'); }
       if (!ocupado) estado = 'procurando';
@@ -471,7 +520,8 @@ async function olhaQuadro() {
     if (!seguidos) solta();
     if (!ocupado && armado) {
       estado = 'procurando';
-      diz(d.cartao ? 'Cartão achado' : d.qr ? 'Falta um quadradinho' : 'Procurando o cartão',
+      diz(repetir ? 'Mostre o ' + repetir.num + 'º cartão de novo' :
+        d.cartao ? 'Cartão achado' : d.qr ? 'Falta um quadradinho' : 'Procurando o cartão',
           d.qr && !d.cartao ? 'mostre os 4 quadradinhos pretos' : '');
     }
     pinta();
@@ -512,7 +562,7 @@ async function laco() {
       passo('ERRO no quadro: ' + e.name + ': ' + e.message);
       if (performance.now() - achadoEm >= BOTAO_MS) $('botao').hidden = false;
       if (!ocupado) diz('Sem resposta do notebook', e.message);
-      if (e.camera) await semImagens(e);
+      if (e.camera) { vistoRepetindo = 'a câmera não está respondendo'; await semImagens(e); }
       await espera(1000);
     }
     await espera(Math.max(30, (ocupado ? INTERVALO_LENDO_MS : INTERVALO_MS) - (performance.now() - t)));
