@@ -3,22 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:; worker-src 'self'">
 <meta name="referrer" content="no-referrer">
-<title>Gabito câmera: teste</title>
+<title>Gabito câmera</title>
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
-<main>
-  <h1>Teste da câmera</h1>
-  <p id="estado" role="status">Abrindo…</p>
-  <p id="detalhe"></p>
-  <label id="botao" class="botao desligado">Tirar foto
-    <input id="foto" type="file" accept="image/*" capture="environment" disabled>
-  </label>
-  <button id="denovo" class="botao" hidden>Tentar de novo</button>
-  <p id="tecnico"></p>
-</main>
+<div id="ligacao" hidden><div id="recado"></div><button id="denovo" hidden>Tentar de novo</button><div id="tecnico"></div></div>
+<div id="problema"></div>
+<div id="contador">Recebidos: 0 · Lidos: 0 · Para conferir: 0</div>
+<div id="cena"><video id="video" autoplay playsinline muted></video><canvas id="traco"></canvas></div>
+<div id="grande">Abrindo a câmera…</div>
+<div id="extra"></div>
+<div id="resultado" role="status"></div>
+<div id="ultimo"></div>
+<small id="modo"></small>
+<button id="som"></button>
+<div id="aviso" hidden></div>
+<button id="botao" hidden>Fotografar</button>
+<button id="comecar">Toque para começar</button>
+<script src="ligacao.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

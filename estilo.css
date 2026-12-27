@@ -1,13 +1,30 @@
-body { margin: 0; font-family: system-ui, sans-serif; background: #f4f5f7; color: #1d2330; text-align: center; }
-main { max-width: 28rem; margin: 0 auto; padding: 1.5rem; }
-h1 { font-size: 1.3rem; }
-#estado { font-size: 1.8rem; font-weight: 700; }
-#estado.bom { color: #146c37; }
-#estado.ruim { color: #a4161a; }
-#detalhe { font-size: 1.1rem; }
-#tecnico { font-size: .8rem; color: #667; overflow-wrap: anywhere; }
-.botao { display: block; box-sizing: border-box; width: 100%; margin-top: 1rem; padding: 1.2rem; border: 0; border-radius: .8rem;
-         background: #1d4ed8; color: #fff; font-size: 1.3rem; font-weight: 700; }
-.botao[hidden] { display: none; }
-.botao.desligado { background: #9aa3b2; }
-.botao input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+body { margin: 0; font: 18px sans-serif; text-align: center; background: #111; color: #eee; padding-bottom: 100px; }
+#cena { position: relative; }
+#cena video, #cena canvas { display: block; width: 100%; height: 52vh; object-fit: contain; }
+#cena canvas { position: absolute; left: 0; top: 0; }
+#grande { font-size: 38px; font-weight: bold; padding: 8px; min-height: 2.4em; }
+#extra { font-size: 20px; padding: 0 8px; min-height: 1.3em; }
+#botao { position: fixed; left: 5%; bottom: 14px; width: 90%; font-size: 30px; padding: 20px 0; }
+#botao[hidden], #aviso[hidden] { display: none; }
+#aviso { position: fixed; left: 0; right: 0; bottom: 0; max-height: 62vh; overflow: auto; background: #ffd000; color: #000;
+         font-size: 28px; font-weight: bold; padding: 10px; z-index: 1; }
+#aviso img { display: block; max-width: 70%; max-height: 18vh; margin: 8px auto; }
+#aviso button { display: block; width: 94%; margin: 10px auto; font-size: 28px; padding: 18px 0; font-weight: bold; }
+#som { position: fixed; right: 8px; top: 44px; font-size: 18px; padding: 10px 14px; }
+#comecar { position: fixed; inset: 0; width: 100%; font-size: 40px; background: #222; color: #fff; border: 0; }
+small { display: block; padding: 8px; color: #aaa; }
+#contador { font-size: 20px; padding: 6px; font-weight: bold; }
+#problema { position: fixed; left: 0; right: 0; top: 0; max-height: 80vh; overflow: auto; background: #b00020; color: #fff;
+            font-size: 30px; font-weight: bold; padding: 16px; z-index: 2; }
+#problema img { display: block; max-width: 60%; max-height: 22vh; margin: 8px auto; }
+#problema button { display: block; margin: 6px auto 16px; font-size: 24px; padding: 12px 30px; }
+#problema:empty { display: none; }
+#resultado { font-size: 28px; font-weight: bold; }
+#resultado div { padding: 10px; margin: 4px; border-radius: 8px; }
+#resultado .bom { background: #18e05a; color: #000; }
+#resultado .ruim { background: #ffd000; color: #000; }
+#ligacao { position: fixed; left: 0; right: 0; top: 0; background: #1d4ed8; color: #fff; font-size: 30px; font-weight: bold;
+           padding: 20px 16px; z-index: 4; }
+#ligacao[hidden] { display: none; }
+#ligacao button { display: block; margin: 14px auto 0; font-size: 28px; padding: 16px 34px; font-weight: bold; }
+#tecnico { font-size: 14px; font-weight: normal; opacity: .8; margin-top: 10px; overflow-wrap: anywhere; }
