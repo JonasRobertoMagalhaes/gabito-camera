@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+<meta name="referrer" content="no-referrer">
+<title>Gabito câmera: teste</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main>
+  <h1>Teste da câmera</h1>
+  <p id="estado" role="status">Abrindo…</p>
+  <p id="detalhe"></p>
+  <label id="botao" class="botao desligado">Tirar foto
+    <input id="foto" type="file" accept="image/*" capture="environment" disabled>
+  </label>
+  <button id="denovo" class="botao" hidden>Tentar de novo</button>
+  <p id="tecnico"></p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
