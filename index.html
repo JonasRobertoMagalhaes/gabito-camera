@@ -9,9 +9,12 @@
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
+<div id="topo">
 <div id="ligacao" hidden><div id="recado"></div><button id="denovo" hidden>Tentar de novo</button><div id="tecnico"></div></div>
+<div id="espera" role="status" hidden></div>
+</div>
 <div id="problema"></div>
-<div id="contador">Recebidos: 0 · Lidos: 0 · Para conferir: 0</div>
+<div id="contador">Recebidos: 0 · Sem dúvidas: 0 · Com dúvidas: 0 · Não lidos: 0</div>
 <div id="cena"><video id="video" autoplay playsinline muted></video><canvas id="traco"></canvas></div>
 <div id="grande">Abrindo a câmera…</div>
 <div id="extra"></div>

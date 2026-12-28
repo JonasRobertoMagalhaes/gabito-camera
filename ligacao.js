@@ -6,10 +6,11 @@ const Ligacao = (() => {
   const VERSAO = 1;                                  // o programa do computador tem o mesmo número
   const PEDACO = 16 * 1024, FILA_MAXIMA = 1024 * 1024, ESPERA_LIGAR = 10000, ENTRE_TENTATIVAS = 2000, CAIDA = 5000;
   const SEM_LIGAR = 'O celular e o computador estão na mesma rede? Leia o QR de novo.';
+  const SEM_LIGACAO = 'Sem ligação com o notebook. Nenhum cartão foi perdido. Ligue o Wi-Fi e continue.';
   const $ = id => document.getElementById(id);
   const pausa = ms => new Promise(r => setTimeout(r, ms));
   let alvo = null, pc = null, canal = null, pronto = false, ligando = false, parado = false, rodada = '';
-  let numero = 0, estouros = 0, proxima = 0, aoLigar = () => {}, anota = () => {};
+  let jaLigou = false, numero = 0, estouros = 0, proxima = 0, aoLigar = () => {}, anota = () => {};
   const pendentes = new Map();
 
   function recado(texto, comBotao) {
@@ -63,7 +64,7 @@ const Ligacao = (() => {
     p.close();
     for (const d of [...pendentes.values()]) d.erra(new Error('a ligação caiu'));
     proxima = performance.now() + ENTRE_TENTATIVAS;
-    if (estava) { anota('LIGAÇÃO caiu: ' + motivo); recado('A ligação caiu. Tentando ligar de novo…', false); }
+    if (estava) { anota('LIGAÇÃO caiu: ' + motivo); recado(SEM_LIGACAO, false); }
   }
 
   function tenta() {
@@ -80,8 +81,13 @@ const Ligacao = (() => {
       const tecnico = await detalhe(p);
       if (p !== pc || pronto) return;
       derruba(p, motivo);
-      recado(SEM_LIGAR, true);
-      $('tecnico').textContent = tecnico + ' · ' + motivo;
+      if (jaLigou && !/^Senha errada/.test(motivo)) {       // caiu depois de ter ligado: as tentativas não mudam o recado
+        recado(SEM_LIGACAO, true);
+        $('tecnico').textContent = 'Se não voltar, leia o QR de novo.';
+      } else {
+        recado(/^Senha errada/.test(motivo) ? motivo : SEM_LIGAR, true);
+        $('tecnico').textContent = tecnico + ' · ' + motivo;
+      }
       anota('não liguei: ' + motivo + ' (' + tecnico + ')');
     };
     const relogio = setTimeout(() => { if (!pronto) falha('tempo esgotado'); }, ESPERA_LIGAR);
@@ -97,7 +103,7 @@ const Ligacao = (() => {
       try { m = JSON.parse(e.data); } catch { return; }
       if (m.ok && m.versao === VERSAO) {
         clearTimeout(relogio);
-        pronto = true; ligando = false; estouros = 0; rodada = m.rodada;
+        pronto = true; jaLigou = true; ligando = false; estouros = 0; rodada = m.rodada;
         recado('');
         anota('ligado em ' + ((performance.now() - inicio) / 1000).toFixed(1) + ' s · rodada ' + rodada);
         aoLigar();
@@ -184,7 +190,7 @@ const Ligacao = (() => {
     if (!alvo) return recado('Abra pelo QR: ligue o programa no computador e aponte a câmera do celular para o QR dele.', false);
     if (!window.RTCPeerConnection) return recado('Este navegador não faz ligação direta (WebRTC).', false);
     if (alvo.versao !== VERSAO) return outraVersao(alvo.versao);
-    $('denovo').onclick = () => { proxima = 0; recado('Ligando…', false); if (pc && !pronto) derruba(pc, 'tentar de novo'); tenta(); };
+    $('denovo').onclick = () => { proxima = 0; if (!jaLigou) recado('Ligando…', false); if (pc && !pronto) derruba(pc, 'tentar de novo'); tenta(); };
     recado('Ligando ao computador…', false);
     tenta();
     setInterval(() => { if (performance.now() >= proxima) tenta(); }, 500);

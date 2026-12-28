@@ -237,10 +237,22 @@ function valendo() {
 }
 const proximo = () => Math.max(0, ...cartoes.map(c => c.num)) + 1;
 
+// a mesma conta da janela "Celular" do Gabito: de cada número, o grupo que o computador deu à imagem que vale
 function contador() {
-  const v = valendo();
-  $('contador').textContent = 'Recebidos: ' + v.length + ' · Lidos: ' + v.filter(c => c.situacao === 'lido').length +
-    ' · Para conferir: ' + v.filter(c => c.situacao === 'conferir').length;
+  const v = valendo(), quantos = g => v.filter(c => c.grupo === g).length;
+  $('contador').textContent = 'Recebidos: ' + v.length + ' · Sem dúvidas: ' + quantos('sem') +
+    ' · Com dúvidas: ' + quantos('com') + ' · Não lidos: ' + quantos('nao') +
+    (quantos('repetido') ? ' · Já lidos antes: ' + quantos('repetido') : '');
+}
+
+// o cartão já está no notebook e só falta a leitura: recado calmo, sem a faixa vermelha e o som de "não chegou"
+function esperandoLeitura(falta) {
+  const e = $('espera'), um = falta.length === 1;
+  const texto = !falta.length ? '' : um ? 'O ' + falta[0] + ' cartão chegou ao notebook. Só falta a resposta da leitura.' :
+    'Os cartões ' + falta.join(', ') + ' chegaram ao notebook. Só falta a resposta da leitura.';
+  if (texto && e.textContent !== texto) passo('recado na tela: ' + texto);
+  e.textContent = texto;
+  e.hidden = !texto;
 }
 
 // pergunta ao notebook como anda a fila
@@ -251,7 +263,7 @@ async function perguntaFila() {
   try {
     const d = await envia('/estado', null, {}, 4000);
     cartoes = d.cartoes;
-    tiraAlarme('mudo');
+    esperandoLeitura([]);
     contador();
     confereRepetidos();
     mostraAviso();
@@ -263,8 +275,7 @@ async function perguntaFila() {
     falhasEstado = 0;
   } catch (e) {
     const falta = cartoes.filter(c => c.situacao === 'na fila').map(c => c.num + 'º');
-    if (++falhasEstado === 5 && falta.length)
-      alarme('mudo', 'O notebook não responde. Ainda sem leitura: ' + falta.join(', ') + '. Confira no notebook.');
+    if (++falhasEstado >= 3) esperandoLeitura(falta);
   } finally { perguntando = false; }
 }
 let falhasEstado = 0;
@@ -407,7 +418,8 @@ async function entrega(imagem, cab) {
       diz('Sem conexão', 'Guardei o ' + qual + ' e estou tentando enviar. Não feche a página.');
       if (!avisou && seg(inicio) * 1000 >= AVISA_SEM_CONEXAO_MS) {
         avisou = true;
-        alarme('envio', 'O ' + qual + ' ainda NÃO chegou ao notebook. Sigo tentando: espere o verde.');
+        alarme('envio', 'O notebook ainda não confirmou o ' + qual + '. Ele está guardado no celular e sigo tentando: ' +
+          'espere o verde.');
       }
       await espera(1500);
     }
